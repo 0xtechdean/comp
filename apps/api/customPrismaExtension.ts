@@ -21,6 +21,19 @@ type SchemaResolution = {
   searched: string[];
 };
 
+/**
+ * The schema files to try in one @trycompai/db root, best first. The multi-file
+ * source (prisma/schema/) comes before the flattened dist/schema.prisma: dist is
+ * a build artifact that only `bun run build` in packages/db refreshes, so in a
+ * workspace it can lag the source. It did: a deploy generated the worker's client
+ * from a dist built weeks earlier, without FindingException.match, and every
+ * scheduled task check then ran with no exceptions. dist stays as the fallback for
+ * an installed package that ships only dist.
+ */
+export function schemaCandidatesInDbRoot(dbRoot: string): string[] {
+  return [join(dbRoot, 'prisma', 'schema', 'schema.prisma'), join(dbRoot, 'dist', 'schema.prisma')];
+}
+
 export function prismaExtension(options: PrismaExtensionOptions = {}): PrismaExtension {
   return new PrismaExtension(options);
 }
@@ -298,9 +311,7 @@ export class PrismaExtension implements BuildExtension {
       const dbPkgJson = require.resolve('@trycompai/db/package.json', {
         paths: [context.workingDir],
       });
-      const dbRoot = dirname(dbPkgJson);
-      add(join(dbRoot, 'dist', 'schema.prisma'));
-      add(join(dbRoot, 'prisma', 'schema', 'schema.prisma'));
+      schemaCandidatesInDbRoot(dirname(dbPkgJson)).forEach(add);
     } catch {
       // Package not resolvable yet (pre-install), fall through to other strategies
     }
@@ -310,9 +321,7 @@ export class PrismaExtension implements BuildExtension {
       if (!start) return;
       let current = start;
       while (true) {
-        const dbDir = resolve(current, 'node_modules', '@trycompai', 'db');
-        add(join(dbDir, 'dist', 'schema.prisma'));
-        add(join(dbDir, 'prisma', 'schema', 'schema.prisma'));
+        schemaCandidatesInDbRoot(resolve(current, 'node_modules', '@trycompai', 'db')).forEach(add);
         const parent = dirname(current);
         if (parent === current) break;
         current = parent;
@@ -323,9 +332,7 @@ export class PrismaExtension implements BuildExtension {
 
     // Strategy 3: Relative monorepo paths (apps/api → packages/db, apps/app → packages/db)
     for (const rel of ['../../packages/db', '../packages/db']) {
-      const dbDir = resolve(context.workingDir, rel);
-      add(join(dbDir, 'dist', 'schema.prisma'));
-      add(join(dbDir, 'prisma', 'schema', 'schema.prisma'));
+      schemaCandidatesInDbRoot(resolve(context.workingDir, rel)).forEach(add);
     }
 
     return candidates;
