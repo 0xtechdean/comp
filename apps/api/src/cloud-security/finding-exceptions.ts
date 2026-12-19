@@ -224,7 +224,14 @@ export async function loadActiveExceptionSet(
       );
     }
     return new ActiveExceptionSet(infoByKey.keys(), infoByKey, prefixRules);
-  } catch {
+  } catch (error) {
+    // Fail safe (suppress nothing), but loudly: a silent empty set once hid a
+    // Prisma client built without a selected column for six weeks, and every
+    // excepted finding failed its task in the meantime.
+    console.error(
+      `[finding-exceptions] could not load active exceptions for ${organizationId}; treating none as active`,
+      error,
+    );
     return new ActiveExceptionSet([]);
   }
 }

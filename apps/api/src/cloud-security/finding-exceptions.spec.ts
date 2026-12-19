@@ -287,9 +287,29 @@ describe('loadActiveExceptionSet', () => {
   });
 
   it('fail-safe: returns an empty set if the lookup throws (suppress nothing)', async () => {
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     findMany.mockRejectedValue(new Error('db down'));
     const set = await loadActiveExceptionSet('org_1');
     expect(set.size).toBe(0);
     expect(set.has('c1', 'aws-s3-public-access', 'bucket-1')).toBe(false);
+    consoleError.mockRestore();
+  });
+
+  it('logs the lookup error instead of swallowing it', async () => {
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const failure = new Error(
+      'Unknown field `match` for select statement on model `FindingException`',
+    );
+    findMany.mockRejectedValue(failure);
+    await loadActiveExceptionSet('org_1');
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('org_1'),
+      failure,
+    );
+    consoleError.mockRestore();
   });
 });
