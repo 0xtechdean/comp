@@ -12,8 +12,20 @@ export const MAX_CLASSIFICATION_CONCURRENCY = 4;
 export const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100MB
 
 // LLM Model identifiers
-export const PARSING_MODEL = 'gpt-5-mini';
+export const PARSING_MODEL = 'claude-haiku-5-5';
+export const PDF_FALLBACK_MODEL = 'gpt-5.5';
 export const ANSWER_MODEL = 'gpt-4o-mini';
+
+// The SDK caps model IDs it does not know at 4096 output tokens, which
+// truncates the parsed items of questionnaires with ~100+ questions.
+export const PARSING_MAX_OUTPUT_TOKENS = 32_000;
+
+// When ANTHROPIC_BASE_URL points at an Anyray gateway, ask it to pass the
+// questionnaire through verbatim. Other endpoints ignore these headers.
+export const PARSING_REQUEST_HEADERS = {
+  'x-anyray-optimization-profile': 'exact',
+  'x-anyray-metadata': JSON.stringify({ tool: 'sdk-agent' }),
+};
 
 // System prompts for answer generation
 export const ANSWER_SYSTEM_PROMPT = `You are an expert at answering security and compliance questions for vendor questionnaires.

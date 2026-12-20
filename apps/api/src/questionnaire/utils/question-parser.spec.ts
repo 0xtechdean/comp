@@ -1,4 +1,6 @@
-jest.mock('@ai-sdk/openai', () => ({ openai: jest.fn() }));
+jest.mock('@ai-sdk/anthropic', () => ({
+  anthropic: jest.fn((modelId: string) => ({ modelId })),
+}));
 jest.mock('ai', () => ({
   generateObject: jest.fn(),
   jsonSchema: jest.fn((s) => s),
@@ -12,7 +14,9 @@ import {
   parseChunkQuestionsAndAnswers,
   parseQuestionsAndAnswers,
 } from './question-parser';
+import { anthropic } from '@ai-sdk/anthropic';
 import { generateObject } from 'ai';
+import { PARSING_MAX_OUTPUT_TOKENS, PARSING_MODEL } from './constants';
 
 const CHUNK_OPTS = {
   maxChunkChars: 80_000,
@@ -390,5 +394,31 @@ describe('sanitizeParsedAnswer', () => {
     expect(sanitizeParsedAnswer('Yes, reviewed quarterly')).toBe(
       'Yes, reviewed quarterly',
     );
+  });
+});
+
+describe('parser model configuration', () => {
+  it('uses the Anthropic parsing model with an explicit output limit', async () => {
+    (generateObject as jest.Mock).mockResolvedValueOnce({
+      object: { items: [] },
+    });
+
+    await parseChunkQuestionsAndAnswers('Is data encrypted?', 0, 1);
+
+    expect(anthropic).toHaveBeenCalledWith(PARSING_MODEL);
+    expect(generateObject).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        maxOutputTokens: PARSING_MAX_OUTPUT_TOKENS,
+        headers: expect.objectContaining({
+          'x-anyray-optimization-profile': 'exact',
+        }),
+      }),
+    );
+  });
+
+  it('leaves room to echo back a full-size chunk', () => {
+    // The SDK falls back to 4096 tokens for model IDs it does not know, which
+    // truncates the response for questionnaires with ~100+ questions.
+    expect(PARSING_MAX_OUTPUT_TOKENS).toBeGreaterThanOrEqual(16_000);
   });
 });
