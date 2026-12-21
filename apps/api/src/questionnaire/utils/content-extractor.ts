@@ -9,7 +9,13 @@ import {
   assertXlsxDecompressionWithinLimit,
   loadXlsxWorkbook,
 } from '@/utils/load-xlsx';
-import { PARSING_MODEL, VISION_EXTRACTION_PROMPT } from './constants';
+import {
+  PARSING_MAX_OUTPUT_TOKENS,
+  PARSING_MODEL,
+  PARSING_REQUEST_HEADERS,
+  PDF_FALLBACK_MODEL,
+  VISION_EXTRACTION_PROMPT,
+} from './constants';
 import { parseQuestionsAndAnswers } from './question-parser';
 
 export interface ContentExtractionLogger {
@@ -822,7 +828,7 @@ async function extractPdfWithOpenAI(params: {
     label: params.label,
   });
   const { text } = await generateText({
-    model: openai(PARSING_MODEL),
+    model: openai(PDF_FALLBACK_MODEL),
     messages: [
       {
         role: 'user',
@@ -860,7 +866,9 @@ async function extractFromVision(
 
   try {
     const { text } = await generateText({
-      model: openai(PARSING_MODEL),
+      model: anthropic(PARSING_MODEL),
+      maxOutputTokens: PARSING_MAX_OUTPUT_TOKENS,
+      headers: PARSING_REQUEST_HEADERS,
       messages: [
         {
           role: 'user',

@@ -1,9 +1,11 @@
-import { openai } from '@ai-sdk/openai';
+import { anthropic } from '@ai-sdk/anthropic';
 import { generateObject, jsonSchema } from 'ai';
 import {
   MAX_CHUNK_SIZE_CHARS,
   MAX_CLASSIFICATION_CONCURRENCY,
+  PARSING_MAX_OUTPUT_TOKENS,
   PARSING_MODEL,
+  PARSING_REQUEST_HEADERS,
   QUESTION_PARSING_SYSTEM_PROMPT,
 } from './constants';
 
@@ -152,7 +154,9 @@ export async function parseChunkQuestionsAndAnswers(
 ): Promise<QuestionAnswer[]> {
   try {
     const { object } = await generateObject({
-      model: openai(PARSING_MODEL),
+      model: anthropic(PARSING_MODEL),
+      maxOutputTokens: PARSING_MAX_OUTPUT_TOKENS,
+      headers: PARSING_REQUEST_HEADERS,
       schema: jsonSchema({
         type: 'object',
         properties: {
