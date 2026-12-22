@@ -16,7 +16,11 @@ import {
 } from './question-parser';
 import { anthropic } from '@ai-sdk/anthropic';
 import { generateObject } from 'ai';
-import { PARSING_MAX_OUTPUT_TOKENS, PARSING_MODEL } from './constants';
+import {
+  MAX_CHUNK_SIZE_CHARS,
+  PARSING_MAX_OUTPUT_TOKENS,
+  PARSING_MODEL,
+} from './constants';
 
 const CHUNK_OPTS = {
   maxChunkChars: 80_000,
@@ -273,7 +277,7 @@ describe('parseChunkQuestionsAndAnswers', () => {
   it('returns only answerable items with null answers', async () => {
     mockGenerateObject.mockResolvedValue({
       object: {
-        items: [
+        rows: [
           {
             text: 'Décrire le processus de gestion des incidents',
             classification: 'answerable_item',
@@ -314,7 +318,7 @@ describe('parseQuestionsAndAnswers', () => {
   it('deduplicates answerable items across chunks', async () => {
     mockGenerateObject.mockResolvedValue({
       object: {
-        items: [
+        rows: [
           {
             text: 'Do you encrypt data at rest?',
             classification: 'answerable_item',
@@ -336,7 +340,7 @@ describe('parseQuestionsAndAnswers', () => {
   it('classifies large content in multiple bounded chunks', async () => {
     mockGenerateObject.mockResolvedValue({
       object: {
-        items: [
+        rows: [
           {
             text: 'Provide your incident response process',
             classification: 'answerable_item',
@@ -397,10 +401,27 @@ describe('sanitizeParsedAnswer', () => {
   });
 });
 
+describe('the classified-rows contract', () => {
+  it('asks for the list under `rows`, never `items`, which the model nested inside itself', async () => {
+    (generateObject as jest.Mock).mockResolvedValueOnce({ object: { rows: [] } });
+
+    await parseChunkQuestionsAndAnswers('Is data encrypted?', 0, 1);
+
+    const { schema } = (generateObject as jest.Mock).mock.calls.at(-1)[0];
+    const definition = schema.jsonSchema ?? schema;
+    expect(Object.keys(definition.properties)).toEqual(['rows']);
+    expect(definition.required).toEqual(['rows']);
+  });
+
+  it('keeps chunks small enough that a dense non-English sheet is classified in full', () => {
+    expect(MAX_CHUNK_SIZE_CHARS).toBeLessThanOrEqual(6_000);
+  });
+});
+
 describe('parser model configuration', () => {
   it('uses the Anthropic parsing model with an explicit output limit', async () => {
     (generateObject as jest.Mock).mockResolvedValueOnce({
-      object: { items: [] },
+      object: { rows: [] },
     });
 
     await parseChunkQuestionsAndAnswers('Is data encrypted?', 0, 1);
