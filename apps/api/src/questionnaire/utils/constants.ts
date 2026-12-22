@@ -2,9 +2,10 @@
  * Shared constants for questionnaire module
  */
 
-// Chunk sizes for questionnaire item classification
-export const MAX_CHUNK_SIZE_CHARS = 25_000;
-export const MIN_CHUNK_SIZE_CHARS = 5_000;
+// Chunk sizes for questionnaire item classification. Small: the model echoes
+// every row of a chunk, and a 25k-character Hebrew chunk came back empty.
+export const MAX_CHUNK_SIZE_CHARS = 6_000;
+export const MIN_CHUNK_SIZE_CHARS = 3_000;
 export const MAX_QUESTIONS_PER_CHUNK = 1;
 export const MAX_CLASSIFICATION_CONCURRENCY = 4;
 
@@ -12,7 +13,8 @@ export const MAX_CLASSIFICATION_CONCURRENCY = 4;
 export const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100MB
 
 // LLM Model identifiers
-export const PARSING_MODEL = 'claude-haiku-5-5';
+// Sonnet: on a 290-row Hebrew questionnaire Haiku missed 13 rows it kept.
+export const PARSING_MODEL = 'claude-sonnet-5-5';
 export const PDF_FALLBACK_MODEL = 'gpt-5.5';
 export const ANSWER_MODEL = 'gpt-4o-mini';
 

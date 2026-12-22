@@ -157,10 +157,13 @@ export async function parseChunkQuestionsAndAnswers(
       model: anthropic(PARSING_MODEL),
       maxOutputTokens: PARSING_MAX_OUTPUT_TOKENS,
       headers: PARSING_REQUEST_HEADERS,
+      // `rows`, not `items`: under tool-call JSON the model answered most
+      // chunks of a Hebrew questionnaire with `{"items":[{"items":[]}]}`, a
+      // list nested inside itself, which read as an empty chunk.
       schema: jsonSchema({
         type: 'object',
         properties: {
-          items: {
+          rows: {
             type: 'array',
             items: {
               type: 'object',
@@ -191,14 +194,14 @@ export async function parseChunkQuestionsAndAnswers(
             },
           },
         },
-        required: ['items'],
+        required: ['rows'],
         additionalProperties: false,
       }),
       system: QUESTION_PARSING_SYSTEM_PROMPT,
       prompt: buildParsingPrompt(chunk, chunkIndex, totalChunks),
     });
 
-    const parsed = (object as { items?: ClassifiedQuestionnaireItem[] })?.items;
+    const parsed = (object as { rows?: ClassifiedQuestionnaireItem[] })?.rows;
 
     if (!parsed || !Array.isArray(parsed)) {
       return [];
