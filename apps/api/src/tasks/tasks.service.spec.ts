@@ -238,6 +238,23 @@ describe('TasksService approval gating', () => {
       expect(lastCompletedAt).toBeInstanceOf(Date);
     });
 
+    it('approval records the completion time', async () => {
+      taskFindFirst.mockResolvedValue(
+        existing(true, {
+          status: TaskStatus.in_review,
+          approverId: 'mem_actor',
+          assignee: null,
+        }),
+      );
+      (db as unknown as { $transaction: jest.Mock }).$transaction = jest.fn(
+        (run: (tx: typeof db) => unknown) => run(db),
+      );
+
+      await service.approveTask(ORG_ID, TASK_ID, USER_ID);
+
+      expect(lastUpdateData().lastCompletedAt).toBeInstanceOf(Date);
+    });
+
     it('bulk non-done leaves the previous completion time untouched', async () => {
       orgFindUnique.mockResolvedValue({ evidenceApprovalEnabled: false });
       taskUpdateMany.mockResolvedValue({ count: 1 });

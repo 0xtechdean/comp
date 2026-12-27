@@ -151,7 +151,10 @@ describe('runBrowserAutomation worker — task-status transitions are atomic + g
           id: 'tsk_1',
           status: { notIn: expect.arrayContaining(['done', 'not_relevant']) },
         },
-        data: expect.objectContaining({ status: 'done' }),
+        data: expect.objectContaining({
+          status: 'done',
+          lastCompletedAt: expect.any(Date),
+        }),
       }),
     );
     // The task is never updated by primary key alone (which would ignore the guard).
