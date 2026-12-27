@@ -1292,6 +1292,7 @@ export class TasksService {
         data: {
           status: TaskStatus.done,
           approvedAt: now,
+          lastCompletedAt: now,
           reviewDate: computeNextTaskReviewDate(task.frequency),
           previousStatus: null,
         },

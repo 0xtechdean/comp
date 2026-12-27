@@ -163,7 +163,11 @@ export const runBrowserAutomation = task({
             id: taskId,
             status: { notIn: ['done', ...AUTOMATION_PROTECTED_TASK_STATUSES] },
           },
-          data: { status: 'done', ...(reviewDate ? { reviewDate } : {}) },
+          data: {
+            status: 'done',
+            lastCompletedAt: new Date(),
+            ...(reviewDate ? { reviewDate } : {}),
+          },
         });
         if (doneUpdate.count > 0) logger.info(`Task ${taskId} marked as done`);
       }
